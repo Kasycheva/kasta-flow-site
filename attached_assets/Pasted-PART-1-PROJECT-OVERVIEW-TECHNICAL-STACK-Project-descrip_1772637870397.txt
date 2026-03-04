@@ -1,0 +1,690 @@
+PART 1: PROJECT OVERVIEW & TECHNICAL STACK
+Project description
+
+Build a complete, production-ready website for Kasta Flow Studio — a business automation studio serving the Norwegian SMB market (small and medium businesses). The studio specialises in integrations, chatbots, AI agents, CRM setup and workflow automation using tools such as n8n, Make, Zapier, Voiceflow, OpenAI, HubSpot, Pipedrive, Vipps, Fiken and others.
+
+The website is the primary sales tool. The studio operates as a faceless business — all communication is written, no phone calls or video meetings. This is presented as a client benefit: no unnecessary meetings, everything documented in writing, fast turnaround.
+
+Technical stack
+
+Framework: Next.js 14+ with App Router — mandatory for SSR and SEO
+Language: TypeScript throughout
+Styling: Tailwind CSS with CSS custom properties for theming
+Animations: Framer Motion for scroll animations and element transitions + GSAP for cinematic block collapse/expand effects on scroll
+3D and Lottie: @lottiefiles/dotlottie-react for animated robot in Hero section; @splinetool/react-spline for 3D decorative element in footer
+Multilingual: i18next + react-i18next with translation files in /locales/en.json and /locales/no.json; language switching without page reload; URL prefixes /en/ and /no/ for SEO
+Forms: React Hook Form with submission to Google Sheets via Google Apps Script webhook
+Voice input: Web Speech API (browser-native, free) for speech-to-text transcription on the client side; transcript shown to user for review before sending
+Chat widget: Voiceflow embed in bottom-right corner; configured via environment variable NEXT_PUBLIC_VOICEFLOW_PROJECT_ID; fallback UI rendered if Voiceflow not yet configured
+Owner notifications: Google Sheets row triggers Telegram Bot message via n8n or Make webhook
+Analytics slots: Google Tag Manager, Google Analytics 4, Meta Pixel — loaded via <Script> in layout.tsx, activated through environment variables, respecting cookie consent
+SEO: meta tags, Open Graph, Schema.org structured data (LocalBusiness + Service), sitemap.xml, robots.txt — all generated via Next.js Metadata API
+Hosting: Vercel (Hobby plan for launch)
+Fonts: loaded via next/font — body font Inter or DM Sans; heading font Syne or Cabinet Grotesk (bold, technological character)
+Colour system
+
+Copy--color-bg:        #0A0A0A
+--color-surface:   #111111
+--color-border:    #1F1F1F
+--color-text:      #F5F5F5
+--color-muted:     #888888
+--color-accent:    #C8C8C8
+--color-highlight: #FFFFFF
+No bright colour accents. All interactive states use opacity shifts and a subtle silver glow effect using --color-accent.
+
+Folder structure
+
+/app
+  /[locale]
+    /page.tsx
+    /layout.tsx
+/components
+  /sections
+  /ui
+  /widgets
+/locales
+  /en.json
+  /no.json
+/lib
+  /i18n.ts
+  /sheets.ts
+/public
+  /fonts
+  /images
+  /logo
+Global scroll behaviour
+
+Single Page Application with anchor navigation. As the user scrolls down, sections collapse with opacity + scale transition. When scrolling back up, they expand cinematically. Implemented via Intersection Observer + Framer Motion AnimatePresence. All animations respect prefers-reduced-motion.
+
+PART 2: NAVBAR + HERO SECTION
+Navbar
+
+Sticky navbar. Starts transparent. After scrolling 50px — backdrop-blur appears with background rgba(10, 10, 10, 0.85) and bottom border 1px solid var(--color-border). Transition 300ms ease.
+
+Left: animated SVG logo (description below). Click scrolls to top.
+
+Centre: anchor navigation links — Services (#services), Calculator (#calculator), Support (#support), Cases (#cases), FAQ (#faq), Contact (#contact)
+
+Right: language switcher EN / NO — active language white, inactive var(--color-muted) + CTA button "Get in touch" / "Ta kontakt" — white pill with black text, inverts on hover.
+
+Mobile: centre links hidden, hamburger menu opens full-screen overlay sliding up from bottom with same links in large type + language switcher + CTA.
+
+Logo animation
+
+Logo is the KF calligraphic monogram with decorative swashes stored as SVG with named path elements. On page load: stroke-draw animation — lines appear as if hand-drawn using stroke-dasharray + stroke-dashoffset animated via Framer Motion. Duration 1.8s, easing easeInOut. After stroke completes, fill fades in via fill-opacity 0→1 over 0.4s.
+
+In navbar idle state: subtle infinite silver glow pulse around logo contours, period 3s, opacity oscillates between 0.7 and 1.0.
+
+Hero section
+
+Full 100vh. Background #0A0A0A. Two-column layout on desktop (text left, robot right), single column on mobile (text top, robot bottom, reduced size).
+
+Left column — text block. Elements appear sequentially with delay, sliding up from translateY: 20px with opacity: 0 → 1:
+
+Badge (delay 0.2s): ⚡ Automation Studio · Norway — small pill, grey background, white text, light border
+H1 heading (delay 0.5s): Syne Bold, large, white:
+EN: Automate your business. / Free your time. NO: Automatiser bedriften din. / Frigjør tiden din.
+
+Subheading (delay 0.8s): Inter, var(--color-muted), 18px:
+EN: We build smart integrations, AI chatbots and automated workflows for small and medium businesses in Norway. No meetings. No calls. Just results — delivered in writing. NO: Vi bygger smarte integrasjoner, AI-chatboter og automatiserte arbeidsflyter for små og mellomstore bedrifter i Norge. Ingen møter. Ingen samtaler. Bare resultater — levert skriftlig.
+
+Two CTA buttons side by side (delay 1.1s):
+
+Primary: white background, black text — EN: Start automation / NO: Start automatisering
+Secondary: transparent, white border, white text — EN: See services / NO: Se tjenester — anchor to #services
+Social proof line (delay 1.4s): var(--color-muted), small: ✓ Norwegian market ✓ Vipps & Fiken integrations ✓ Response within 48h
+
+Right column — Lottie animated robot:
+
+Copy<DotLottieReact
+  src="https://lottie.host/6736fad7-3348-473d-89d7-29fa57fce136/VqnXUbDwSr.lottie"
+  loop={true}
+  autoplay={true}
+  style={{ width: 480, height: 480 }}
+/>
+Mobile size: 280×280px. Appears with delay 0.6s, opacity: 0→1 + scale: 0.95→1 over 0.8s. Surrounded by radial gradient silver glow: radial-gradient(circle, rgba(200,200,200,0.08), transparent).
+
+Ticker strip (immediately below Hero)
+
+Full-width strip, height 56px, borders top and bottom 1px solid var(--color-border). Infinite left-to-right scroll at 40px/s. Content duplicated twice for seamless loop. On hover — speed halves.
+
+Content (uppercase, var(--color-muted), 13px, letter-spacing 0.08em): N8N · MAKE · ZAPIER · OPENAI · CLAUDE · VOICEFLOW · VIPPS · FIKEN · HUBSPOT · PIPEDRIVE · AIRTABLE · GOOGLE SHEETS · TELEGRAM · WHATSAPP · NOTION · SLACK · TYPEFORM · FRAMER · WEBFLOW · VERCEL
+
+PART 3: SERVICES SECTION
+Anchor: #services. Background #0A0A0A. Padding 120px top and bottom.
+
+Section header (centred)
+
+Badge: ✦ Our Services / ✦ Våre tjenester
+
+H2 EN: Everything your business needs / to run on autopilot H2 NO: Alt bedriften din trenger / for å kjøre på autopilot
+
+Subheading EN: We work with small and medium businesses in Norway — from a single integration to a full automation ecosystem. No technical knowledge required on your side. Subheading NO: Vi jobber med små og mellomstore bedrifter i Norge — fra én enkel integrasjon til et helt automatiseringssystem. Ingen teknisk kunnskap kreves fra din side.
+
+Services grid
+
+3 columns desktop, 2 tablet, 1 mobile. Cards appear on scroll with stagger +0.1s, opacity: 0→1 + translateY: 30px→0.
+
+Each card: background var(--color-surface), border 1px solid var(--color-border), border-radius 16px, padding 32px. On hover: border lightens to rgba(200,200,200,0.3), subtle inner glow, transition 250ms.
+
+Card structure top to bottom: line icon (32px, var(--color-accent)) → service name H3 (white, 20px, Syne) → short description (2-3 lines, var(--color-muted), 15px) → divider → checklist (3-4 items with ✓ in var(--color-accent)) → price block at bottom (Fra / From small grey + price large white + eks. MVA / excl. VAT small grey).
+
+Card 1 — Simple Integrations
+
+Icon: two connected arrows. No badge.
+
+EN name: Simple Integrations NO name: Enkle integrasjoner
+
+EN description: Connect 2–3 of your existing tools and eliminate manual data transfer. Forms, spreadsheets, emails — all talking to each other automatically. NO description: Koble sammen 2–3 av dine eksisterende verktøy og eliminer manuell dataoverføring. Skjemaer, regneark og e-post kommuniserer automatisk med hverandre.
+
+Checklist: ✓ One automated scenario (Flow) / ✓ Up to 3 connected services / ✓ Testing + documentation / ✓ Delivery in 3–5 days
+
+Price: Fra 3 600 NOK
+
+Card 2 — Vipps + Fiken
+
+Icon: lightning bolt. Badge top-right: 🇳🇴 Norwegian — small grey pill.
+
+EN name: Vipps + Fiken Automation NO name: Vipps + Fiken automatisering
+
+EN description: Automate your Norwegian payment flow. Customer pays via Vipps — invoice is created in Fiken automatically. Save 4–6 hours per week on manual bookkeeping. NO description: Automatiser betalingsflyten din. Kunden betaler via Vipps — faktura opprettes automatisk i Fiken. Spar 4–6 timer per uke på manuell bokføring.
+
+Checklist: ✓ Vipps payment integration / ✓ Auto-invoice creation in Fiken / ✓ Email receipt to customer / ✓ Google Sheets transaction log
+
+Price: Fra 8 000 NOK
+
+Card 3 — CRM Setup
+
+Icon: funnel/pipeline.
+
+EN name: CRM Setup & Automation NO name: CRM-oppsett og automasjon
+
+EN description: From Google Sheets to a professional CRM system. We set up your sales pipeline, import your contacts and automate follow-ups so no lead slips through. NO description: Fra Google Sheets til et profesjonelt CRM-system. Vi setter opp salgspipelinen din, importerer kontakter og automatiserer oppfølging så ingen leads går tapt.
+
+Checklist: ✓ Pipedrive or HubSpot setup / ✓ Sales pipeline configuration / ✓ Contact import + templates / ✓ Automated follow-up rules
+
+Price: Fra 6 400 NOK
+
+Card 4 — FAQ Chatbot
+
+Icon: chat bubble.
+
+EN name: FAQ Chatbot NO name: FAQ-chatbot
+
+EN description: A chatbot on your website that answers the 15–30 most common questions 24/7. Never lose a customer because no one answered outside business hours. NO description: En chatbot på nettsiden din som svarer på de 15–30 vanligste spørsmålene døgnet rundt. Mist aldri en kunde fordi ingen svarte utenfor arbeidstid.
+
+Checklist: ✓ Up to 30 Q&A scenarios / ✓ Fallback to human contact / ✓ Website embed (any platform) / ✓ Delivery in 3–5 days
+
+Price: Fra 5 600 NOK
+
+Card 5 — Smart AI Agent
+
+Icon: brain/neural network. Badge top-right: ✦ AI-powered — thin white border pill.
+
+EN name: Smart AI Agent NO name: Smart AI-agent
+
+EN description: An intelligent assistant that truly knows your business. It consults customers, onboards new employees, qualifies leads — and works around the clock without a salary. NO description: En intelligent assistent som virkelig kjenner bedriften din. Den konsulterer kunder, onboarder nye ansatte, kvalifiserer leads — og jobber døgnet rundt uten lønn.
+
+Checklist: ✓ Trained on your business documents / ✓ Natural language understanding / ✓ CRM or calendar integration / ✓ Available on website, Telegram or WhatsApp
+
+Price: Fra 9 600 NOK
+
+Card 6 — Landing Page + Lead Flow
+
+Icon: rocket.
+
+EN name: Landing Page + Lead Flow NO name: Landingsside + Lead-automasjon
+
+EN description: A clean, fast landing page connected to your CRM and email sequence from day one. Built for results, not just for looks — every lead is captured automatically. NO description: En ryddig, rask landingsside koblet til CRM og e-postsekvens fra dag én. Bygget for resultater, ikke bare utseende — hver lead fanges automatisk.
+
+Checklist: ✓ Single-page responsive website / ✓ Lead capture form + CRM integration / ✓ Welcome email sequence (3 emails) / ✓ Delivery in 5–10 days
+
+Price: Fra 9 600 NOK
+
+"Didn't find your task?" block
+
+Full-width card below grid. Background #141414, border 1px solid var(--color-border), border-radius 20px, padding 48px. Text left, button right. Stacks on mobile.
+
+EN heading: Don't see what you need? EN text: We work with the most innovative automation tools available and love solving non-standard problems. If you have a workflow, a repetitive task, or just an idea — describe it to us. We'll figure out how to automate it.
+
+NO heading: Finner du ikke det du trenger? NO text: Vi jobber med de mest innovative automatiseringsverktøyene og elsker å løse ikke-standard problemer. Hvis du har en arbeidsflyt, en repetitiv oppgave, eller bare en idé — beskriv den for oss. Vi finner ut hvordan vi kan automatisere den.
+
+Button: Describe your task / Beskriv oppgaven din — white outline, scrolls to #contact.
+
+Transparent pricing note
+
+Below the block above. Transparent background, top border only. Small text, var(--color-muted):
+
+EN: ℹ️ Prices shown are for setup and implementation only, excl. VAT. Third-party services (n8n Cloud, OpenAI API, CRM subscriptions, Vipps ePay, Fiken) are paid separately by the client at their standard rates. Monthly support is available as an optional add-on.
+
+NO: ℹ️ Prisene gjelder kun oppsett og implementering, eks. MVA. Tredjeparts tjenester (n8n Cloud, OpenAI API, CRM-abonnement, Vipps ePay, Fiken) betales separat av kunden til standardpriser. Månedlig support er tilgjengelig som et valgfritt tillegg.
+
+PART 4: ROI CALCULATOR
+Anchor: #calculator. Background gradient #0A0A0A → #0F0F0F. Padding 120px top and bottom.
+
+Section header (centred)
+
+Badge: 📊 ROI Calculator / 📊 ROI-kalkulator
+
+H2 EN: How much is your routine / actually costing you? H2 NO: Hva koster rutinearbeidet ditt / deg egentlig?
+
+Subheading EN: Labour costs in Norway are among the highest in the world. Every hour spent on manual tasks is money you could invest in growth. Calculate your real cost in 30 seconds. NO: Arbeidskostnadene i Norge er blant de høyeste i verden. Hver time brukt på manuelle oppgaver er penger du kunne investert i vekst. Beregn din reelle kostnad på 30 sekunder.
+
+Calculator card
+
+Max-width 720px, centred, background var(--color-surface), border 1px solid var(--color-border), border-radius 24px, padding 48px desktop / 28px mobile. Two columns desktop (inputs left, results right), single column mobile.
+
+Left — sliders:
+
+Slider 1: EN label Hours per week spent on manual tasks / NO Timer per uke brukt på manuelle oppgaver. Range 1–40, step 1, default 10. Shows dynamic value below: 10 hours / week / 10 timer / uke. Track colour var(--color-accent), thumb white circle.
+
+Slider 2: EN label Hourly cost of one employee (NOK) / NO Timekostnad per ansatt (NOK). Range 200–1200, step 50, default 500. Shows: 500 NOK / hour / 500 NOK / time. Helper text: Average in Norway: 500–700 NOK/hour / Gjennomsnitt i Norge: 500–700 NOK/time.
+
+Slider 3: EN label Number of employees doing this task / NO Antall ansatte som gjør denne oppgaven. Range 1–10, step 1, default 1.
+
+Right — live results (update instantly on slider change):
+
+Calculation logic:
+
+Copyconst weeklyCost = hours * rate * employees
+const monthlyCost = Math.round(weeklyCost * 4.3)
+const annualCost = monthlyCost * 12
+const avgAutomationPrice = 25000
+const paybackMonths = +(avgAutomationPrice / monthlyCost).toFixed(1)
+Four result cards:
+
+Weekly waste / Ukentlig sløsing — large white number
+Monthly waste / Månedlig sløsing — large var(--color-accent) number
+Annual waste / Årlig sløsing — largest white number
+Payback period / Tilbakebetalingstid — green #4ADE80number: < 2 months / < 2 måneder
+All numbers animate with count-up effect on change (400ms). Formatted with Intl.NumberFormat('no-NO').
+
+Progress bar below cards. Label: Automation covers itself in: / Automatisering dekker seg selv på: + dynamic value. Bar fill: gradient var(--color-accent) to white, width = (paybackMonths / 12) × 100%, max 100%. Animates on change over 500ms.
+
+CTA below calculator:
+
+EN: These numbers are based on your input. The actual savings depend on which processes we automate together. NO: Disse tallene er basert på dine inndata. De faktiske besparelsene avhenger av hvilke prosesser vi automatiserer sammen.
+
+Button: Let's automate your business / La oss automatisere bedriften din — white, scrolls to #contact.
+
+PART 5: MONTHLY SUPPORT
+Anchor: #support. Background #0A0A0A. Padding 120px top and bottom.
+
+Section header (centred)
+
+Badge: 💎 Monthly Support / 💎 Månedlig support
+
+H2 EN: Your automation keeps working. / We make sure of it. H2 NO: Automatiseringen din fortsetter å jobbe. / Vi sørger for det.
+
+Subheading EN: After we deliver your project, you can optionally subscribe to monthly support. We monitor your systems, fix technical issues and make small adjustments — so you never have to worry. NO: Etter at vi leverer prosjektet ditt, kan du velge å abonnere på månedlig support. Vi overvåker systemene dine, fikser tekniske problemer og gjør små justeringer — så du aldri trenger å bekymre deg.
+
+Disclaimer block (centred, max-width 600px, 14px, var(--color-muted)):
+
+EN: ℹ️ Support covers the technical stability of your existing systems: monitoring errors, updating API keys, minor tweaks (up to 1 hour/month). New features and redesigns are quoted separately as new projects. NO: ℹ️ Support dekker teknisk stabilitet i eksisterende systemer: overvåking av feil, oppdatering av API-nøkler, mindre justeringer (inntil 1 time/mnd). Nye funksjoner og redesign tilbys som separate prosjekter.
+
+Three pricing cards (stagger +0.15s)
+
+Card 1 — Mini: standard style, background var(--color-surface), border 1px solid var(--color-border), border-radius 20px, padding 36px.
+
+Name: Mini
+Subtitle EN: For simple integrations / NO: For enkle integrasjoner
+Price: 1 800 NOK + per month · excl. VAT / per måned · eks. MVA
+Includes: ✓ 2 hours support / month / ✓ Error monitoring / ✓ API key updates / ✓ Response within 48 hours / ✓ Email communication
+Excludes: ✗ New features / ✗ Architecture changes
+Button: white outline — Get started / Kom i gang
+Card 2 — Standard (recommended): border 1px solid rgba(200,200,200,0.4), glow box-shadow: 0 0 40px rgba(200,200,200,0.06), background #161616. Badge top-right: ✦ Most popular / ✦ Mest populær — white pill, black text.
+
+Name: Standard
+Subtitle EN: For CRM and chatbots / NO: For CRM og chatboter
+Price: 3 300 NOK
+Includes: ✓ 5 hours support / month / ✓ Error monitoring + alerts / ✓ API key updates / ✓ Minor content updates / ✓ Response within 24 hours / ✓ Priority email support / ✓ Monthly optimization report
+Excludes: ✗ New features / ✗ Architecture changes
+Button: filled white — Get started / Kom i gang
+Card 3 — Pro: standard style.
+
+Name: Pro
+Subtitle EN: For critical business systems / NO: For kritiske forretningssystemer
+Price: 7 700 NOK
+Includes: ✓ 15 hours support / month / ✓ Proactive monitoring 24/7 / ✓ API key updates / ✓ Content and logic updates / ✓ Response within 4 hours / ✓ Dedicated contact person / ✓ Monthly report + analytics / ✓ New integrations included
+Excludes: ✗ Full redesigns / ✗ New product development
+Button: white outline — Get started / Kom i gang
+Fine print below cards (centred, 13px, var(--color-muted)):
+
+EN: ⚡ Support is offered after project completion only. Unused hours do not carry over to the next month. Work beyond the included hours is billed at 800 NOK/hour excl. VAT. Major changes are quoted as a separate project. NO: ⚡ Support tilbys kun etter prosjektleveranse. Ubrukte timer overføres ikke til neste måned. Arbeid utover inkluderte timer faktureres til 800 NOK/time eks. MVA. Større endringer tilbys som separate prosjekter.
+
+How support works — horizontal timeline (4 steps)
+
+H3 EN: How support works / NO: Slik fungerer support
+
+Steps connected by dashed line (vertical on mobile):
+
+Step 01 — Project delivered / Prosjekt levert: EN: We complete your automation and hand it over fully tested and documented. Step 02 — You choose a plan / Du velger en plan: EN: After delivery you optionally subscribe to the support plan that fits your needs. Step 03 — We monitor silently / Vi overvåker stille: EN: We proactively check your systems weekly. You only hear from us when something needs attention. Step 04 — Fast fixes, no calls / Raske fikser, ingen samtaler: EN: All communication is written. We fix issues and report back — no unnecessary meetings.
+
+CTA block:
+
+EN heading: Not sure which plan you need? EN text: Write to us and we will recommend the right support level based on your project complexity. NO heading: Usikker på hvilken plan du trenger? NO text: Skriv til oss, så anbefaler vi rett supportnivå basert på kompleksiteten til prosjektet ditt.
+
+Button: Ask us / Spør oss — white outline, scrolls to #contact.
+
+PART 6: CASE STUDIES + TESTIMONIALS
+Anchor: #cases. Background gradient #0A0A0A → #0D0D0D. Padding 120px top and bottom.
+
+Section header (centred)
+
+Badge: ✦ Case Studies / ✦ Prosjekter
+
+H2 EN: Real automations. / Real results. H2 NO: Ekte automatiseringer. / Ekte resultater.
+
+Subheading EN: Here are some of the workflows and systems we have built for businesses like yours. NO: Her er noen av arbeidsflytene og systemene vi har bygget for bedrifter som din.
+
+Three case cards (3 cols desktop, 2 tablet, 1 mobile, stagger +0.12s)
+
+Each card: background var(--color-surface), border 1px solid var(--color-border), border-radius 20px, overflow hidden. On hover: translateY: -4px, border lightens, 300ms. Top: generated dark minimalist illustration, 100% width, 200px height, object-fit cover, gradient overlay from bottom. Badge over image bottom-left: service type.
+
+Case 1 — Restaurant
+
+Badge: Integration. Industry: Restaurant · Norway EN title: Booking automation for a local restaurant NO title: Bookingautomasjon for en lokal restaurant EN desc: Manual reservations via phone and email caused double bookings and lost customers after hours. We connected their booking form directly to Google Sheets, calendar and email notifications. NO desc: Manuelle reservasjoner via telefon og e-post forårsaket dobbeltbookinger og tapte kunder utenom åpningstid. Vi koblet bookingskjemaet direkte til Google Sheets, kalender og e-postvarsler. Metrics: 0 Double bookings / 3h Saved per day / 100% Automated Stack: n8n Google Sheets Gmail Typeform
+
+Case 2 — Consultant
+
+Badge: CRM + Lead Flow. Industry: Consulting · Norway EN title: Lead capture system for an independent consultant NO title: Lead-fangst system for en selvstendig konsulent EN desc: Leads from the website were tracked in a personal notebook. We built a landing page with an automatic lead flow into HubSpot and a 3-email welcome sequence. NO desc: Leads fra nettsiden ble sporet i en personlig notatbok. Vi bygde en landingsside med automatisk lead-flyt inn i HubSpot og en velkomstsekvens på 3 e-poster. Metrics: +40% Lead conversion / 5h Saved per week / 3 Emails automated Stack: HubSpot n8n Framer Gmail
+
+Case 3 — Beauty Salon
+
+Badge: Vipps + Fiken. Industry: Beauty salon · Norway EN title: Payment and invoicing automation for a beauty salon NO title: Betalings- og fakturautomasjon for en skjønnhetssalong EN desc: The owner spent 5–6 hours per week manually creating invoices in Fiken after every Vipps payment. We automated the entire flow: payment received → invoice created → receipt sent. NO desc: Eieren brukte 5–6 timer per uke på å opprette fakturaer manuelt i Fiken etter hver Vipps-betaling. Vi automatiserte hele flyten: betaling mottatt → faktura opprettet → kvittering sendt. Metrics: 6h Saved per week / 0 Manual invoices / instant Invoice creation Stack: Vipps Fiken n8n Gmail
+
+Testimonials carousel
+
+Badge: 💬 What clients say / 💬 Hva kunder sier H2 EN: Trusted by businesses / across Norway NO: Klarert av bedrifter / over hele Norge
+
+Horizontal carousel: 3 cards visible desktop, 2 tablet, 1 mobile. Left/right arrows + dot indicators. Auto-scroll every 5s, pauses on hover.
+
+Each card: background var(--color-surface), border 1px solid var(--color-border), border-radius 16px, padding 28px. Large faded quote mark top-left (var(--color-accent), opacity 0.4). Quote text white 16px. Divider. Author: round avatar 40px + name white + role/company var(--color-muted). 5 stars var(--color-accent).
+
+Testimonial 1: "Working with Kasta Flow Studio completely changed how we handle bookings. Everything just works now — no more phone calls, no more double bookings. And they delivered faster than any agency we have worked with before." — Erik Andersen, Owner, Restaurant Brygga · Oslo
+
+Testimonial 2: "I was spending entire mornings on invoicing. Now I do not even think about it. The Vipps–Fiken automation just runs in the background. I only check the numbers at the end of the month. Worth every krone." — Marte Olsen, Freelance consultant · Bergen
+
+Testimonial 3: "The whole process was done in writing — no calls, no meetings. They sent me a short video explaining how everything works, and that was enough. Clean, professional and exactly what a small business needs." — Jonas Berg, Owner, Berg Eiendom · Stavanger
+
+Testimonial 4: "We had zero technical knowledge going in. Kasta Flow Studio explained everything clearly via email, set up our CRM from scratch and even trained our team. Three months later our sales process is completely different — in the best way." — Silje Haugen, CEO, Haugen Rekruttering · Trondheim
+
+Stats strip
+
+Background #111111, border-radius 16px, padding 40px. 4 columns desktop, 2 mobile. Count-up animation on viewport entry.
+
+15+ Projects delivered / Prosjekter levert 6 Industries served / Bransjer betjent 40h Average time saved / month / Gjennomsnittlig tid spart / måned 48h Average response time / Gjennomsnittlig responstid
+
+Numbers: Syne Bold 48px white. Labels: Inter 14px var(--color-muted).
+
+PART 7: FAQ SECTION
+Anchor: #faq. Background #0A0A0A. Padding 120px top and bottom.
+
+Section header (centred)
+
+Badge: ❓ FAQ / ❓ Ofte stilte spørsmål
+
+H2 EN: Questions we hear / most often NO: Spørsmål vi hører / oftest
+
+Subheading EN: If you do not find your answer here — just write to us. We respond within 48 hours. NO: Hvis du ikke finner svaret her — bare skriv til oss. Vi svarer innen 48 timer.
+
+Layout
+
+Two columns desktop: accordion takes left 60%, right 40% has decorative chat mockup. Single column on tablet/mobile (chat mockup hidden).
+
+Accordion
+
+Framer Motion AnimatePresence. One item open at a time. + icon rotates to × on open. Each item: padding 24px 0, border-bottom 1px solid var(--color-border). Question: white 17px Syne Medium. Answer: var(--color-muted) 15px Inter line-height 1.7.
+
+Q1 EN: Do I need any technical knowledge to work with you? A1 EN: Not at all. Our job is to handle all the technical complexity so you do not have to. We ask you a few questions about your business processes, you provide access to your tools — and we do the rest. Everything is explained clearly in writing.
+
+Q2 EN: How does the process work if we never have a call? A2 EN: We work entirely in writing — email, WhatsApp or Telegram. You fill in a short brief, we send you a proposal within 24 hours. After you approve and pay the deposit, we start work. We deliver via a short Loom screen recording so you can see exactly how everything works — no live meeting required. We find this saves everyone time and creates a clear paper trail.
+
+Q3 EN: What tools do I need to have before we start? A3 EN: It depends on the service. For simple integrations — usually just a Google account. For Vipps + Fiken automation you need an active Vipps Business account and a Fiken subscription. For CRM setup we help you choose and register the right system. We always check what you already have before quoting — nothing is assumed and nothing is hidden.
+
+Q4 EN: How long does a typical project take? A4 EN: Simple integrations: 3–5 business days. Vipps + Fiken automation: 5–7 business days. AI chatbot or CRM setup: 5–10 business days. Landing page + lead flow: 5–10 business days. The timeline starts from the moment we receive your deposit and all required access credentials. Delays on the client side extend the timeline proportionally.
+
+Q5 EN: What are the payment terms? A5 EN: We work with a 50/50 payment structure: 50% deposit before we start, 50% upon delivery. Payment is accepted via Vipps or bank transfer. We issue a formal invoice (faktura) for every transaction. The deposit is non-refundable if the client cancels after work has begun. If we are unable to deliver — we refund 100% of all payments made.
+
+Q6 EN: Do the prices on the site include VAT? A6 EN: No. All prices shown are exclusive of VAT (eks. MVA). 25% Norwegian VAT will be added to the invoice once Kasta Flow Studio is registered in the MVA-register, which happens when our annual turnover exceeds 50 000 NOK. Until then — no VAT is added. This will always be stated clearly on your invoice.
+
+Q7 EN: What happens if something stops working after delivery? A7 EN: We provide a 30-day free bug fix period after every delivery. If something breaks due to our implementation — we fix it at no charge. Issues caused by third-party API changes or by client-side actions are handled under a support plan or quoted separately. This is why we recommend subscribing to monthly support — it gives you peace of mind for the long term.
+
+Q8 EN: Can you work with tools that are not listed on your site? A8 EN: Yes. Our listed services cover the most common use cases, but we regularly work with tools not on the list. If a service has an open API — we can almost certainly integrate it. Use the audit form at the bottom of this page to describe your tools and needs, and we will tell you what is possible.
+
+All Norwegian translations of Q&A follow the same content — translate each question and answer to Norwegian (Bokmål).
+
+Decorative right column — chat mockup
+
+Vertical card, background #111111, border 1px solid var(--color-border), border-radius 20px, padding 32px. Simulated messenger conversation. Messages appear sequentially on viewport entry, each delayed +0.4s.
+
+Client message (grey bubble, left): "Hi, I run a small salon in Oslo. I spend so much time on invoicing every week. Can you help?"
+
+Studio reply (white bubble, right): "Hi! Yes, this is exactly what we do. Tell me — do you use Vipps for payments? And do you have a Fiken account?"
+
+Client (grey, left): "Yes to both! But I create invoices manually every time..."
+
+Studio (white, right): "Perfect. We can fully automate that. Payment received → invoice created → receipt sent. No more manual work. Let me send you a proposal."
+
+Status line below (grey small): ✓ Proposal sent within 24 hours / ✓ Tilbud sendt innen 24 timer
+
+Badge below chat: 💬 All communication is written / 💬 All kommunikasjon er skriftlig
+
+Bottom CTA:
+
+EN: Still have questions? → Write to us directly (anchor to #contact) NO: Har du fortsatt spørsmål? → Skriv til oss direkte
+
+PART 8: AUDIT FORM + AI AGENT + CONTACT
+Anchor: #contact. Background gradient #0D0D0D → #0A0A0A. Padding 120px top and bottom.
+
+Section header (centred)
+
+Badge: 📋 Free Audit / 📋 Gratis analyse
+
+H2 EN: Not sure where to start? / Let us figure it out together. NO: Usikker på hvor du skal begynne? / La oss finne ut av det sammen.
+
+Subheading EN: Tell us about your business and the tasks that eat your time. We will come back to you within 48 hours with a concrete proposal. No calls required — everything happens in writing. NO: Fortell oss om bedriften din og oppgavene som tar tiden din. Vi kommer tilbake til deg innen 48 timer med et konkret forslag. Ingen samtaler nødvendig — alt skjer skriftlig.
+
+Input method toggle (centred, two buttons)
+
+Toggle 1: ✏️ Fill in a form / Fyll ut et skjema + small text 5 minutes / 5 minutter Toggle 2: 🎙️ Record your voice / Ta opp stemmen din + small text Just talk — we handle the rest / Bare snakk — vi tar oss av resten
+
+Active toggle: white background, black text. Inactive: transparent, white border. Content below switches with Framer Motion AnimatePresence.
+
+Form variant (max-width 680px, centred, background var(--color-surface), border-radius 24px, padding 48px desktop / 28px mobile)
+
+Field 1 — Name: label Your name / Ditt navn, placeholder Erik Andersen, required.
+
+Field 2 — Email: label Email address / E-postadresse, placeholder erik@bedriften.no, required. Helper text: We will reply here within 48 hours / Vi svarer her innen 48 timer.
+
+Field 3 — Company: label Company name (optional) / Firmanavn (valgfritt), not required.
+
+Field 4 — Team size: label Team size / Teamstørrelse, select dropdown: Just me / Bare meg, 2–5 people / 2–5 personer, 6–15 people / 6–15 personer, 16–50 people / 16–50 personer, 50+ people / 50+ personer.
+
+Field 5 — Services interested in: label What are you interested in? / Hva er du interessert i?, checkbox group two columns: Simple integrations / Enkle integrasjoner, Vipps + Fiken automation / Vipps + Fiken-automasjon, CRM setup / CRM-oppsett, FAQ chatbot / FAQ-chatbot, Smart AI agent / Smart AI-agent, Landing page / Landingsside, Not sure yet / Ikke sikker ennå.
+
+Field 6 — Description: label Describe your situation / Beskriv situasjonen din, textarea min-height 120px auto-resize, required. Placeholder EN: What tasks take the most time in your business? What tools do you already use? What would you like to automate?
+
+Field 7 — Preferred channel: label Preferred contact channel / Foretrukket kontaktkanal, radio buttons horizontal with icons: 📧 Email, 💬 WhatsApp, ✈️ Telegram.
+
+Submit button: full width, white, black text, height 52px, border-radius 12px. Loading state shows spinner + Sending... / Sender.... On success button disappears and success message appears: EN: ✓ Request received! We will get back to you within 48 hours via your chosen channel. / NO: ✓ Forespørsel mottatt! Vi kommer tilbake til deg innen 48 timer via din valgte kanal.
+
+GDPR note below button (12px, var(--color-muted)): EN: By submitting this form you agree to our Privacy Policy and consent to processing of your personal data for the purpose of responding to your request. — "Privacy Policy" opens modal.
+
+Form submission code:
+
+Copy// /lib/sheets.ts
+export async function submitAuditForm(data: AuditFormData) {
+  const response = await fetch(
+    process.env.NEXT_PUBLIC_SHEETS_WEBHOOK_URL!,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        timestamp: new Date().toISOString(),
+        name: data.name,
+        email: data.email,
+        company: data.company,
+        teamSize: data.teamSize,
+        services: data.services.join(', '),
+        description: data.description,
+        channel: data.channel,
+        type: 'form',
+      }),
+    }
+  )
+  return response.ok
+}
+Voice variant (same card style)
+
+EN heading: Just talk — we will do the rest NO heading: Bare snakk — vi tar oss av resten
+
+EN subheading: Press the button and describe your business, what takes the most time, and what you would like to automate. Speak naturally — there is no wrong answer. NO subheading: Trykk på knappen og beskriv bedriften din, hva som tar mest tid, og hva du ønsker å automatisere. Snakk naturlig — det finnes ingen feil svar.
+
+Large round record button (80px diameter, white background, black microphone icon 32px). Active recording: pulsing red ring animation (scale 1.0→1.3, opacity 0.6→0, loop 1.2s). Status text below: idle Tap to start recording / Trykk for å starte innspilling, recording Listening... tap to stop / Lytter... trykk for å stoppe, processing Processing... / Behandler....
+
+After recording: transcript block (background #161616, border-radius 12px, padding 20px, max-height 160px scrollable). Label: Here is what we heard: / Her er det vi hørte:. Two buttons: Re-record / Ta opp på nytt (outline) + This looks correct — send / Dette ser riktig ut — send (white filled).
+
+Two required fields below transcript: Email input + channel select (Email / WhatsApp / Telegram).
+
+Voice implementation:
+
+Copyconst recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)()
+recognition.lang = locale === 'no' ? 'nb-NO' : 'en-US'
+recognition.continuous = true
+recognition.interimResults = true
+Voice data sent to same Google Sheets webhook with type: 'voice'.
+
+Contact channel cards (3 cards row, stack mobile)
+
+Each card: background #111111, border 1px solid var(--color-border), border-radius 16px, padding 28px, centred content.
+
+Card 1 — Email: envelope icon 28px var(--color-accent), title Email, address kontakt@kastaflow.no (mailto link), note Response within 48 hours / Svar innen 48 timer.
+
+Card 2 — WhatsApp: WhatsApp icon 28px #25D366, title WhatsApp, text EN Write to our studio chat / NO Skriv til studioets chat, note Messages forwarded to our team / Meldinger videresendt til teamet, button Open WhatsApp / Åpne WhatsApp linking to https://wa.me/${NEXT_PUBLIC_WHATSAPP_NUMBER}.
+
+Card 3 — Telegram: Telegram icon 28px #2AABEE, title Telegram, username @kastaflow linking to https://t.me/kastaflow, note Your number stays private / Nummeret ditt forblir privat.
+
+Below cards (centred, 13px, var(--color-muted)): EN 💬 We prefer written communication — it saves your time and creates a clear record of everything we agree on. / NO 💬 Vi foretrekker skriftlig kommunikasjon — det sparer tiden din og skaper et tydelig spor av alt vi avtaler.
+
+Chat widget (fixed position)
+
+position: fixed, bottom: 24px, right: 24px, z-index: 9999. Rendered in layout.tsx.
+
+Trigger button: 56px circle, white background, black chat icon. First 3 seconds after load: two gentle bounce movements (+6px). Tooltip badge appears after 4s if chat unopened: EN 👋 Questions about automation? / NO 👋 Spørsmål om automatisering? — disappears after 5s or on click.
+
+Open state: 380px × 520px window (mobile: fullscreen bottom drawer). Appears with scale 0.8→1 + opacity 0→1 over 250ms from bottom-right.
+
+Window header (background #111111, border-bottom): small KF logo + Kasta Flow Studio left, green dot + Online centre, × close right.
+
+Chat body (background #0A0A0A, overflow-y scroll, padding 16px). On open: typing indicator (3 dots) for 1.5s then welcome message:
+
+EN: Hi! 👋 I am the Kasta Flow Studio assistant. I can tell you about our services, pricing and process — or help you figure out which automation fits your business best. What would you like to know? NO: Hei! 👋 Jeg er assistenten til Kasta Flow Studio. Jeg kan fortelle deg om tjenestene, prisene og prosessen vår — eller hjelpe deg med å finne ut hvilken automatisering som passer best for bedriften din. Hva ønsker du å vite?
+
+Quick reply buttons below welcome (disappear after first click):
+
+EN: What services do you offer? / NO: Hvilke tjenester tilbyr dere?
+EN: How much does it cost? / NO: Hva koster det?
+EN: How does the process work? / NO: Hvordan fungerer prosessen?
+EN: I want to start / NO: Jeg vil starte
+Voiceflow implementation:
+
+CopyuseEffect(() => {
+  const script = document.createElement('script')
+  script.src = 'https://cdn.voiceflow.com/widget/bundle.mjs'
+  script.onload = () => {
+    window.voiceflow.chat.load({
+      verify: { projectID: process.env.NEXT_PUBLIC_VOICEFLOW_PROJECT_ID },
+      url: 'https://general-runtime.voiceflow.com',
+      versionID: 'production',
+    })
+  }
+  document.head.appendChild(script)
+}, [])
+If Voiceflow not configured — render custom UI fallback with same styles and button → Write to us scrolling to #contact.
+
+PART 9: FOOTER + LEGAL + FINAL DETAILS
+Spline 3D element (above footer content)
+
+Full-width strip, height 280px desktop / 180px mobile. Hidden completely on mobile (replaced with simple gradient #111111 → #0A0A0A).
+
+Copyimport Spline from '@splinetool/react-spline'
+<Spline
+  scene="https://prod.spline.design/9d60c478-0e28-4514-a1ac-5605c039d6e6/scene.splinecode"
+  style={{ width: '100%', height: '280px', pointerEvents: 'none' }}
+/>
+Loading lazy. Fallback on error: gradient strip.
+
+Footer main content
+
+Background #080808, border-top 1px solid var(--color-border). 4 columns desktop, 2 tablet, 1 mobile. Padding 64px top and bottom.
+
+Column 1 — Brand: static KF logo SVG + KASTA FLOW STUDIO (Inter, letter-spacing 0.15em, 13px, var(--color-muted)) + tagline EN Automation studio for small and medium businesses in Norway. / NO Automatiseringsstudio for små og mellomstore bedrifter i Norge. (14px, var(--color-muted), max-width 220px) + social icons row (LinkedIn, Facebook, Telegram, WhatsApp — 20px, var(--color-muted), hover white, 200ms).
+
+Column 2 — Services: heading Services / Tjenester (white 13px uppercase letter-spacing 0.1em, margin-bottom 20px). Links (14px var(--color-muted) hover white): Simple Integrations, Vipps + Fiken, CRM Setup, FAQ Chatbot, Smart AI Agent, Landing Page, Monthly Support — all anchor to #services or #support.
+
+Column 3 — Company: heading Company / Selskap. Links: How it works → #faq, Case Studies → #cases, ROI Calculator → #calculator, FAQ → #faq, Free Audit → #contact, Privacy Policy → modal, Terms of Service → modal.
+
+Column 4 — Contact: heading Contact / Kontakt. Email icon + kontakt@kastaflow.no (mailto). Location icon + Norway · Remote / Norge · Fjernarbeid. Clock icon + Response within 48h / Svar innen 48 timer. Status badge: 🟢 Currently accepting new clients / 🟢 Tar for øyeblikket imot nye kunder — background #0D1F0D, border 1px solid #1A3A1A, text #4ADE80, border-radius 20px, padding 6px 12px, 12px.
+
+Legal strip (bottom)
+
+Border-top 1px solid var(--color-border). Padding 20px 0. Flex row.
+
+Left: © 2026 Kasta Flow Studio · Org.nr: [XXX XXX XXX] · Norway — var(--color-muted) 12px. Centre (desktop only): Privacy Policy · Terms · Cookie Policy — each opens modal. Right: language switcher EN · NO.
+
+Three legal modals (same style: overlay rgba(0,0,0,0.85) blur-8, window max-width 680px max-height 80vh scroll, background #111111, border-radius 20px, padding 48px, scale 0.95→1 + opacity 0→1 on open, close on × / overlay click / Escape)
+
+Privacy Policy modal — EN content:
+
+1. Who we are — Kasta Flow Studio is a sole proprietorship (ENK) registered in Norway. Contact: kontakt@kastaflow.no
+2. What data we collect — name, email, company name, business description from audit form. No payment data collected.
+3. How we use your data — solely to respond to your inquiry and deliver requested services. Not sold or shared with third parties except service delivery (n8n Cloud, Google Workspace).
+4. Data storage — Google Sheets (Google LLC, USA) under DPA. Retained 24 months after last contact then deleted.
+5. Your rights (GDPR) — right to access, correct or delete your data. Email kontakt@kastaflow.no. Response within 30 days.
+6. Cookies — essential technical cookies only. No advertising or tracking cookies without explicit consent.
+7. Changes — current version always on this page. Last updated: March 2026.
+Terms of Service modal — EN content:
+
+1. Services — delivered as described in individual project agreements (Tjenestekontrakt).
+2. Payment — 50% deposit before work, 50% on delivery. Vipps or bank transfer. Late payments: 15% annual interest (Forsinkelsesrenteloven).
+3. Scope — defined in written proposal. Changes beyond scope quoted at 800 NOK/hour excl. VAT.
+4. Delivery — 3 business days for client testing. Minor adjustments under 2 hours included. Silence = acceptance.
+5. Warranty — 30-day free bug fix. Covers our implementation only. Not third-party API changes or client modifications.
+6. Liability — maximum equals contract value. Not liable for indirect losses or data loss.
+7. Intellectual property — client owns deliverables after full payment. Studio retains portfolio/marketing rights (anonymised by default).
+8. Governing law — Norwegian law. Disputes via Forliksrådet.
+Cookie Policy modal — EN content:
+
+Essential cookies (always active): session cookies for language preference, security tokens for forms.
+Analytics cookies (require consent): Google Analytics 4, Google Tag Manager.
+No advertising cookies or retargeting pixels without consent.
+Withdraw consent: clear browser cookies or adjust settings.
+Contact: kontakt@kastaflow.no
+Cookie consent banner
+
+position: fixed, bottom: 0, full width, z-index: 9998. Background #111111, border-top 1px solid var(--color-border), padding 20px 32px. Flex row.
+
+EN text: We use cookies to improve your experience. Essential cookies are always active. NO: Vi bruker informasjonskapsler for å forbedre opplevelsen din. Nødvendige informasjonskapsler er alltid aktive.
+
+Buttons: Accept all / Godta alle (white filled) + Essential only / Kun nødvendige (outline) + Learn more / Les mer (text link → Cookie Policy modal).
+
+Choice saved to localStorage. If Essential only selected — GTM and GA4 do not load.
+
+ENVIRONMENT VARIABLES
+Create .env.local:
+
+CopyNEXT_PUBLIC_VOICEFLOW_PROJECT_ID=your_project_id
+NEXT_PUBLIC_SHEETS_WEBHOOK_URL=https://script.google.com/...
+NEXT_PUBLIC_WHATSAPP_NUMBER=47XXXXXXXXX
+NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX
+NEXT_PUBLIC_GA4_ID=G-XXXXXXXXXX
+NEXT_PUBLIC_META_PIXEL_ID=XXXXXXXXXXXXXXX
+SEO METADATA
+Copyexport const metadata: Metadata = {
+  title: {
+    default: 'Kasta Flow Studio — Business Automation for Norwegian SMB',
+    template: '%s | Kasta Flow Studio',
+  },
+  description: 'We build smart integrations, AI chatbots and automated workflows for small and medium businesses in Norway. Vipps, Fiken, n8n, Make, HubSpot. No calls — everything in writing.',
+  keywords: ['automation Norway', 'automatisering Norge', 'n8n consultant Norway', 'Vipps Fiken integration', 'AI chatbot Norway', 'CRM setup Norway', 'Make.com Norway', 'small business automation'],
+  openGraph: {
+    title: 'Kasta Flow Studio — Business Automation Norway',
+    description: 'Smart integrations, AI agents and automated workflows for Norwegian SMB.',
+    url: 'https://kastaflow.no',
+    siteName: 'Kasta Flow Studio',
+    type: 'website',
+  },
+  alternates: {
+    canonical: 'https://kastaflow.no',
+    languages: { 'en': 'https://kastaflow.no/en', 'nb': 'https://kastaflow.no/no' },
+  },
+}
+Schema.org in <head>:
+
+Copy{
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "name": "Kasta Flow Studio",
+  "description": "Business automation studio for Norwegian SMB",
+  "url": "https://kastaflow.no",
+  "email": "kontakt@kastaflow.no",
+  "address": { "@type": "PostalAddress", "addressCountry": "NO" },
+  "areaServed": "Norway",
+  "serviceType": ["Business Automation", "AI Chatbot Development", "CRM Setup", "Workflow Integration"]
+}
+PRE-LAUNCH CHECKLIST
+All sections have correct anchors
+EN/NO language switching works without page reload
+Form submits data to Google Sheets
+Voice input works in Chrome and Safari
+Cookie banner works and saves choice to localStorage
+All modals open and close correctly (including Escape key)
+Responsive at 320px / 768px / 1280px / 1920px
+Lighthouse: Performance 90+, SEO 100, Accessibility 90+
+prefers-reduced-motion disables all animations
+All env variables added to Vercel dashboard
+sitemap.xml and robots.txt generate correctly
+OG image created (1200×630px)
+Spline hidden on mobile
+Chat widget fallback renders when Voiceflow not configured
